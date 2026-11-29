@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:computacion_movil_proyecto/features/auth/presentation/screens/password_recovery_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   testWidgets(
@@ -39,6 +40,37 @@ void main() {
       expect(find.textContaining('Si la cuenta existe'), findsOneWidget);
     },
   );
+
+  testWidgets('informa el límite de Supabase sin reenviar automáticamente', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PasswordRecoveryScreen.request(
+          initialEmail: 'prueba@example.com',
+          onSubmit: (_) async {
+            attempts++;
+            throw const AuthException(
+              'detalle de servidor',
+              statusCode: '429',
+              code: 'over_email_send_rate_limit',
+            );
+          },
+        ),
+      ),
+    );
+    await tester.tap(find.text('Enviar enlace'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 2));
+    expect(attempts, 1);
+    expect(
+      find.textContaining('Se alcanzó el límite de envío'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('detalle de servidor'), findsNothing);
+    expect(find.textContaining('recibirás un enlace'), findsNothing);
+  });
 
   testWidgets(
     'confirma la contraseña exacta y permite reintentar tras un error',

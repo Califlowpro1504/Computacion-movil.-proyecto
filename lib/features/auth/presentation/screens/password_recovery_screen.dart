@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/auth_panel.dart';
+import '../validators/auth_email_errors.dart';
 import '../validators/auth_validators.dart';
 
 class PasswordRecoveryScreen extends StatefulWidget {
@@ -47,10 +48,11 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
     try {
       await action();
       if (mounted) setState(() => _message = success);
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(
           () => _message =
+              (success != null ? authEmailRateLimitMessage(error) : null) ??
               'No pudimos completar la operación. Inténtalo de nuevo.',
         );
       }

@@ -170,6 +170,7 @@ begin
   perform public.actualizar_comercio_propio(solicitud, cambios);
   assert (select count(*) from public.buscar_comercios(consulta => 'Tienda')) = 0;
   assert (select datos_revisados->>'nombre' from public.solicitudes_comercio where id = solicitud) = 'Tienda Uno';
+  assert (select estado from public.solicitudes_comercio where id = solicitud) = 'aprobada';
   begin
     perform public.actualizar_comercio_propio(solicitud, cambios);
     raise exception 'Una edición obsoleta sobrescribió los datos';
@@ -179,6 +180,11 @@ begin
   assert (select count(*) from public.buscar_comercios(consulta => 'Tienda editada')) = 1;
 end $$;
 
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
+do $$ begin
+  assert (select count(*) from public.buscar_comercios(consulta => 'Tienda editada')) = 1;
+  assert (select count(*) from public.solicitudes_comercio) = 0;
+end $$;
 reset role;
 update public.barberias set activa = false where nombre = 'Tienda editada';
 set role authenticated;
@@ -202,3 +208,14 @@ begin
   assert not has_column_privilege(current_user, 'public.profiles', 'rol', 'UPDATE');
 end $$;
 reset role;
+
+-- Start a new transaction with the same client and read the committed profile.
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+do $$ begin
+  assert (select apellido from public.profiles) = 'Actualizado';
+  assert (select rol from public.profiles) = 'cliente';
+  assert (select activo and not es_admin from public.profiles);
+end $$;
+commit;

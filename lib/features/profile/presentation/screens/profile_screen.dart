@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/services/profile_service.dart';
+import '../../../auth/presentation/validators/auth_email_errors.dart';
 import '../../../auth/presentation/validators/auth_validators.dart';
 import 'edit_profile_screen.dart';
 
@@ -109,11 +110,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ProfileService().solicitarCambioCorreo;
                           await request(email);
                           if (dialog.mounted) Navigator.pop(dialog, true);
-                        } catch (_) {
+                        } catch (failure) {
                           if (dialog.mounted) {
                             update(() {
                               saving = false;
-                              error = 'No pudimos solicitar el cambio.';
+                              error =
+                                  authEmailRateLimitMessage(failure) ??
+                                  'No pudimos solicitar el cambio.';
                             });
                           }
                         }
