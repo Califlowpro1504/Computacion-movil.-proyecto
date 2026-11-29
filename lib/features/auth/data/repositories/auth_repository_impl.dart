@@ -15,36 +15,28 @@ class AuthRepositoryImpl implements AuthRepository {
     required String telefono,
     required String password,
   }) async {
-    try {
-      final response = await _client.auth.signUp(
-        email: correo,
-        password: password,
-        emailRedirectTo: authEmailRedirect,
-        data: {'nombre': nombre, 'apellido': apellido, 'telefono': telefono},
-      );
+    final response = await _client.auth.signUp(
+      email: correo,
+      password: password,
+      emailRedirectTo: authEmailRedirect,
+      data: {'nombre': nombre, 'apellido': apellido, 'telefono': telefono},
+    );
 
-      final userId = response.user?.id;
-      if (userId == null) {
-        throw Exception('No se pudo crear la cuenta.');
-      }
-
-      return AppUser(
-        id: userId,
-        nombre: nombre,
-        apellido: apellido,
-        correo: correo,
-        telefono: telefono,
-        rol: 'cliente',
-        terminosAceptados: true,
-        fechaRegistro: DateTime.now(),
-      );
-    } on AuthException catch (e) {
-      if (e.message.toLowerCase().contains('already registered') ||
-          e.message.toLowerCase().contains('already exists')) {
-        throw Exception('Este correo ya se encuentra registrado.');
-      }
-      throw Exception(e.message);
+    final userId = response.user?.id;
+    if (userId == null) {
+      throw Exception('No se pudo crear la cuenta.');
     }
+
+    return AppUser(
+      id: userId,
+      nombre: nombre,
+      apellido: apellido,
+      correo: correo,
+      telefono: telefono,
+      rol: 'cliente',
+      terminosAceptados: true,
+      fechaRegistro: DateTime.now(),
+    );
   }
 
   @override
@@ -58,26 +50,28 @@ class AuthRepositoryImpl implements AuthRepository {
         password: password,
       );
 
-      final userId = response.user?.id;
-      if (userId == null) {
+      final user = response.user;
+      if (user == null) {
         throw Exception('No se pudo iniciar sesión.');
       }
 
       final data = await _client
           .from('profiles')
           .select()
-          .eq('id', userId)
+          .eq('id', user.id)
           .single();
 
       return AppUser(
-        id: userId,
+        id: user.id,
         nombre: data['nombre'],
         apellido: data['apellido'],
         correo: correo,
         telefono: data['telefono'],
         rol: data['rol'],
         terminosAceptados: data['terminos_aceptados'],
-        fechaRegistro: DateTime.parse(data['fecha_registro']),
+        fechaRegistro: DateTime.parse(
+          data['fecha_registro'] as String? ?? user.createdAt,
+        ),
         activo: data['activo'],
       );
     } on AuthException catch (_) {

@@ -157,6 +157,16 @@ declare
   solicitud uuid := current_setting('test.solicitud')::uuid;
 begin
   assert (select count(*) from public.buscar_comercios(categoria_filtro => 'belleza', zona_filtro => 'centro', tipo_filtro => 'Tienda')) = 1;
+  begin
+    perform public.actualizar_comercio_propio(
+      solicitud, cambios || '{"nombre":"No debe persistir","descripcion":""}'
+    );
+    raise exception 'Se permitió guardar un comercio con una descripción inválida';
+  exception when check_violation then null;
+  end;
+  assert (select count(*) from public.buscar_comercios(consulta => 'No debe persistir')) = 0;
+  assert (select count(*) from public.buscar_comercios(consulta => 'Tienda Uno')) = 1;
+  assert (select version from public.solicitudes_comercio where id = solicitud) = 0;
   perform public.actualizar_comercio_propio(solicitud, cambios);
   assert (select count(*) from public.buscar_comercios(consulta => 'Tienda')) = 0;
   assert (select datos_revisados->>'nombre' from public.solicitudes_comercio where id = solicitud) = 'Tienda Uno';
@@ -175,5 +185,20 @@ set role authenticated;
 do $$ begin
   assert (select count(*) from public.buscar_comercios(consulta => 'Tienda')) = 0;
   assert (select count(*) from public.buscar_comercios(consulta => 'Legado')) = 1;
+end $$;
+reset role;
+
+-- Simulate a new project without automatic Data API grants after exercising
+-- the legacy grants and the profile-protection trigger above.
+revoke select, update on public.profiles from authenticated;
+\ir ../03_permisos_perfil.sql
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+do $$
+begin
+  assert (select count(*) from public.profiles) = 1;
+  update public.profiles set apellido = 'Actualizado';
+  assert (select apellido from public.profiles) = 'Actualizado';
+  assert not has_column_privilege(current_user, 'public.profiles', 'rol', 'UPDATE');
 end $$;
 reset role;
