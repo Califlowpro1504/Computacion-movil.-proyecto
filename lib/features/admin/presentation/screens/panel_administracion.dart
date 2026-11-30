@@ -7,6 +7,7 @@ import 'comercios_admin_screen.dart';
 import 'barberias_admin_screen.dart';
 import 'categorias_admin_screen.dart';
 import 'reportes_admin_screen.dart';
+import 'solicitudes_comercios_screen.dart';
 
 class PanelAdministradorScreen extends StatefulWidget {
   const PanelAdministradorScreen({super.key, required this.onSignOut});
@@ -151,6 +152,11 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
 
                     if (index == 6) {
                       _abrirCategorias();
+                      return;
+                    }
+
+                    if (index == 8) {
+                      _abrirSolicitudes();
                       return;
                     }
 
@@ -355,6 +361,12 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
           Icons.category_outlined,
           6,
         ),
+        _quickAccess(
+          'Solicitudes de comercios',
+          'Aprobar o rechazar comercios nuevos.',
+          Icons.fact_check_outlined,
+          8,
+        ),
       ],
     );
   }
@@ -420,6 +432,15 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
     );
   }
 
+  Future<void> _abrirSolicitudes() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const SolicitudesComerciosScreen(),
+      ),
+    );
+  }
+
   Future<void> _abrirCitas() async {
     await Navigator.push(
       context,
@@ -464,6 +485,11 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
 
           if (index == 6) {
             _abrirCategorias();
+            return;
+          }
+
+          if (index == 8) {
+            _abrirSolicitudes();
             return;
           }
 
