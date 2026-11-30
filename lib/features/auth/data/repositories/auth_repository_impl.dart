@@ -81,8 +81,13 @@ class AuthRepositoryImpl implements AuthRepository {
         fechaRegistro: DateTime.parse(data['fecha_registro']),
         activo: data['activo'],
       );
-    } on AuthException catch (_) {
-      throw Exception('Correo o contraseña incorrectos.');
+    } on AuthException catch (error) {
+      throw Exception(switch (error.code) {
+        'email_not_confirmed' => 'Confirma tu correo antes de iniciar sesión.',
+        'invalid_credentials' => 'Correo o contraseña incorrectos.',
+        'over_request_rate_limit' => 'Demasiados intentos. Espera un momento y vuelve a intentar.',
+        _ => 'No pudimos iniciar sesión. Inténtalo de nuevo.',
+      });
     }
   }
 

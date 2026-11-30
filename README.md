@@ -88,7 +88,7 @@ test/                      # Pruebas automáticas
 | Inicio de sesión (RF-002) | ✅ Hecho |
 | Seguridad de base de datos (RLS y rol en servidor) | ✅ Hecho |
 | Política de contraseña robusta | Validación local implementada; verificar configuración de Supabase |
-| Recuperación de contraseña (RF-003) | ⬜ Pendiente |
+| Recuperación de contraseña (RF-003) | Correo en web disponible. SMS pendiente |
 | Perfil (RF-004) | ⬜ Pendiente |
 | Sesión e inicio | Implementado con eventos de Supabase; pendiente validación real |
 | Navegación por rol y gestión con Riverpod | ⬜ Pendiente |
@@ -145,6 +145,13 @@ flutter pub get
 ```bash
 flutter run
 ```
+
+### Recuperación de contraseña en Edge
+
+Para probar con una URL fija, ejecuta `flutter run -d edge --web-hostname localhost --web-port 7357`.
+En el proyecto de Supabase que usa la app, agrega `http://localhost:7357/` a **Authentication → URL Configuration → Redirect URLs**.
+Desde el login solicita un enlace y ábrelo en el mismo navegador y perfil que usaste para pedirlo. Deja Flutter corriendo mientras pruebas.
+Para una versión desplegada, autoriza la URL HTTPS desde la que se sirve la app.
 
 ### Pruebas
 
@@ -210,7 +217,7 @@ chore: ignora android/build en git
 - Las pantallas manejan su estado con `setState`. El `ViewModel` con Riverpod está planeado.
 - Las pantallas crean `AuthRepositoryImpl()` directamente. Se corregirá entregando el repositorio mediante Riverpod, para que dependan de la interfaz.
 - `usuarioActual` en el repositorio aún no carga el perfil.
-- Recuperación de contraseña por SMS (RF-003) requiere configuración adicional.
+- La recuperación por SMS (RF-003) sigue pendiente. La recuperación web por correo requiere autorizar la URL de la app en Supabase.
 - Configurar un servicio de correo propio (SMTP) para los correos de confirmación.
 
 ---

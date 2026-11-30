@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/auth_panel.dart';
 import '../validators/auth_validators.dart';
 import 'register_screen.dart';
+import 'password_recovery_screen.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import 'role_selection_screen.dart';
 
@@ -126,9 +128,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {
-                      // TODO: navegar a pantalla de recuperar contraseña (RF-003)
-                    },
+                    onPressed: _cargando
+                        ? null
+                        : () {
+                            Navigator.of(context).push(MaterialPageRoute<void>(
+                              builder: (_) => PasswordRecoveryScreen(
+                                initialEmail: _correoController.text.trim(),
+                                onRequest: (email, redirectTo) => Supabase
+                                    .instance.client.auth
+                                    .resetPasswordForEmail(email, redirectTo: redirectTo),
+                              ),
+                            ));
+                          },
                     child: const Text('¿Olvidaste tu contraseña?'),
                   ),
                 ),
