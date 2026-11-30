@@ -58,14 +58,14 @@ class AuthHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppTheme.background,
-            border: Border.all(color: AppTheme.accent),
+        ClipOval(
+          child: Image.asset(
+            'assets/images/cut_go_logo.png',
+            width: 144,
+            height: 144,
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
           ),
-          child: const Icon(Icons.content_cut, size: 30, color: AppTheme.accent),
         ),
         const SizedBox(height: 20),
         const Text(
