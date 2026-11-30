@@ -1,11 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../domain/entities/barbero.dart';
 
 class BarberoRepository {
   final SupabaseClient _client;
 
   BarberoRepository({SupabaseClient? client})
-      : _client = client ?? Supabase.instance.client;
+    : _client = client ?? Supabase.instance.client;
 
   static const _tabla = 'barberos';
 
@@ -18,21 +19,25 @@ class BarberoRepository {
       descripcion: m['descripcion'] ?? '',
       fotografia: m['fotografia'] ?? '',
       activo: m['activo'] ?? true,
+      usuarioId: m['usuario_id']?.toString(),
     );
   }
 
   Map<String, dynamic> _toMap(Barbero b) => {
-        'barberia_id': b.barberiaId,
-        'nombre': b.nombre,
-        'apellido': b.apellido,
-        'descripcion': b.descripcion,
-        'fotografia': b.fotografia,
-        'activo': b.activo,
-      };
+    'barberia_id': b.barberiaId,
+    'nombre': b.nombre,
+    'apellido': b.apellido,
+    'descripcion': b.descripcion,
+    'fotografia': b.fotografia,
+    'activo': b.activo,
+  };
 
   Future<List<Barbero>> obtenerPorBarberia(String barberiaId) async {
-    final data =
-        await _client.from(_tabla).select().eq('barberia_id', barberiaId);
+    final data = await _client
+        .from(_tabla)
+        .select()
+        .eq('barberia_id', barberiaId);
+
     return data.map<Barbero>(_fromMap).toList();
   }
 

@@ -7,12 +7,29 @@ import 'features/auth/presentation/screens/session_gate.dart';
 import 'features/auth/presentation/screens/role_selection_screen.dart';
 import 'features/home/presentation/screens/role_based_home_screen.dart';
 
+// Cambia entre Supabase remoto y local mediante dart-define.
+const bool usarSupabaseLocal = bool.fromEnvironment('SUPABASE_LOCAL');
+
+const String supabaseUrl = usarSupabaseLocal
+    ? 'http://127.0.0.1:54321'
+    : 'https://klutoeyuqrhtpdhblzxy.supabase.co';
+
+const String supabasePublishableKey = usarSupabaseLocal
+    ? String.fromEnvironment('SUPABASE_LOCAL_PUBLISHABLE_KEY')
+    : 'sb_publishable_o7avjQLm3WXkL-R9wNT1VQ_sj0lVxH2';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (supabasePublishableKey.isEmpty) {
+    throw StateError('Falta configurar SUPABASE_LOCAL_PUBLISHABLE_KEY.');
+  }
+
   await Supabase.initialize(
-    url: 'https://klutoeyuqrhtpdhblzxy.supabase.co', // ← tu Project URL
-    publishableKey: 'sb_publishable_o7avjQLm3WXkL-R9wNT1VQ_sj0lVxH2', // ← pega aquí la key que copiaste
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
   );
+
   runApp(const MyApp());
 }
 
@@ -27,6 +44,7 @@ class _MyAppState extends State<MyApp> {
   AccessRole? _selectedAccessRole;
 
   final _auth = Supabase.instance.client.auth;
+
   late final Stream<bool> _sessionChanges = _auth.onAuthStateChange
       .map((event) => event.session != null)
       .distinct();

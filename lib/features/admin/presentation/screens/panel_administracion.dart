@@ -5,6 +5,8 @@ import '../../../citas/presentation/screens/administracion_citas_screen.dart';
 import 'usuarios_admin_screen.dart';
 import 'comercios_admin_screen.dart';
 import 'barberias_admin_screen.dart';
+import 'categorias_admin_screen.dart';
+import 'reportes_admin_screen.dart';
 
 class PanelAdministradorScreen extends StatefulWidget {
   const PanelAdministradorScreen({super.key, required this.onSignOut});
@@ -33,6 +35,7 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
     _AdminSection('Barberías', Icons.content_cut),
     _AdminSection('Citas', Icons.calendar_month_outlined),
     _AdminSection('Reportes', Icons.bar_chart_outlined),
+    _AdminSection('Categorías', Icons.category_outlined),
     _AdminSection('Configuración', Icons.settings_outlined),
   ];
 
@@ -141,6 +144,16 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
                       return;
                     }
 
+                    if (index == 5) {
+                      _abrirReportes();
+                      return;
+                    }
+
+                    if (index == 6) {
+                      _abrirCategorias();
+                      return;
+                    }
+
                     setState(() {
                       _selectedIndex = index;
                     });
@@ -205,19 +218,7 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
           ],
         );
 
-      case 5:
-        return _buildModule(
-          'Reportes y estadísticas',
-          'Consulta indicadores generales de la plataforma.',
-          Icons.bar_chart_outlined,
-          [
-            'Actividad de usuarios',
-            'Estadísticas de comercios',
-            'Resumen de citas y pedidos',
-          ],
-        );
-
-      case 6:
+      case 7:
         return _buildModule(
           'Configuración general',
           'Administra los parámetros generales de CUT & GO.',
@@ -348,6 +349,12 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
           Icons.bar_chart_outlined,
           5,
         ),
+        _quickAccess(
+          'Categorías',
+          'Crear y administrar categorías.',
+          Icons.category_outlined,
+          6,
+        ),
       ],
     );
   }
@@ -399,6 +406,20 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
     );
   }
 
+  Future<void> _abrirReportes() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const ReportesAdminScreen()),
+    );
+  }
+
+  Future<void> _abrirCategorias() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const CategoriasAdminScreen()),
+    );
+  }
+
   Future<void> _abrirCitas() async {
     await Navigator.push(
       context,
@@ -433,6 +454,16 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
 
           if (index == 4) {
             _abrirCitas();
+            return;
+          }
+
+          if (index == 5) {
+            _abrirReportes();
+            return;
+          }
+
+          if (index == 6) {
+            _abrirCategorias();
             return;
           }
 

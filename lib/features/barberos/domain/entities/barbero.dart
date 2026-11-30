@@ -6,6 +6,7 @@ class Barbero {
   final String descripcion;
   final String fotografia;
   final bool activo;
+  final String? usuarioId;
 
   const Barbero({
     required this.id,
@@ -15,6 +16,7 @@ class Barbero {
     this.descripcion = '',
     this.fotografia = '',
     this.activo = true,
+    this.usuarioId,
   });
 
   Barbero copyWith({
@@ -23,6 +25,7 @@ class Barbero {
     String? descripcion,
     String? fotografia,
     bool? activo,
+    String? usuarioId,
   }) {
     return Barbero(
       id: id,
@@ -32,6 +35,7 @@ class Barbero {
       descripcion: descripcion ?? this.descripcion,
       fotografia: fotografia ?? this.fotografia,
       activo: activo ?? this.activo,
+      usuarioId: usuarioId ?? this.usuarioId,
     );
   }
 }

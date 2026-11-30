@@ -1,0 +1,231 @@
+﻿
+import "@supabase/functions-js/edge-runtime.d.ts";
+import { withSupabase } from "@supabase/server";
+
+export default {
+  fetch: withSupabase({ auth: "user" }, async (req, ctx) => {
+    let nuevoUsuarioId: string | null = null;
+
+    try {
+      const usuarioId = ctx.userClaims?.id;
+
+      if (!usuarioId) {
+        return Response.json(
+          { error: "No se pudo identificar al usuario." },
+          { status: 401 },
+        );
+      }
+
+      const body = await req.json();
+
+      const barberiaId = String(body.barberiaId ?? "").trim();
+      const barberoId = String(body.barberoId ?? "").trim();
+      const email = String(body.email ?? "").trim().toLowerCase();
+      const telefono = String(body.telefono ?? "").trim();
+      const redirectTo = String(body.redirectTo ?? "").trim();
+
+      if (!barberiaId || !barberoId || !email || !telefono) {
+        return Response.json(
+          { error: "Faltan datos obligatorios." },
+          { status: 400 },
+        );
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return Response.json(
+          { error: "El correo electrónico no es válido." },
+          { status: 400 },
+        );
+      }
+
+      if (!/^[+0-9\s()-]{7,20}$/.test(telefono)) {
+        return Response.json(
+          { error: "El teléfono no es válido." },
+          { status: 400 },
+        );
+      }
+
+      const redireccionesPermitidas = [
+        "com.example.computacionmovilproyecto://auth-callback",
+        "http://localhost:5000",
+      ];
+
+      if (!redireccionesPermitidas.includes(redirectTo)) {
+        return Response.json(
+          { error: "La dirección de redirección no está permitida." },
+          { status: 400 },
+        );
+      }
+
+      // 1. Validar el perfil del propietario.
+      const { data: perfil, error: perfilError } = await ctx.supabase
+        .from("profiles")
+        .select("rol, activo")
+        .eq("id", usuarioId)
+        .maybeSingle();
+
+      if (perfilError || !perfil) {
+        return Response.json(
+          { error: "No se pudo validar el perfil del propietario." },
+          { status: 403 },
+        );
+      }
+
+      if (perfil.rol !== "propietario" || perfil.activo !== true) {
+        return Response.json(
+          { error: "Solo un propietario activo puede invitar barberos." },
+          { status: 403 },
+        );
+      }
+
+      // 2. Comprobar que el propietario está autorizado.
+      const { data: autorizacion, error: autorizacionError } =
+        await ctx.supabase
+          .from("propietarios_autorizados")
+          .select("user_id")
+          .eq("user_id", usuarioId)
+          .maybeSingle();
+
+      if (autorizacionError || !autorizacion) {
+        return Response.json(
+          { error: "El propietario no está autorizado." },
+          { status: 403 },
+        );
+      }
+
+      // 3. Verificar que la barbería pertenece al propietario.
+      const { data: barberia, error: barberiaError } = await ctx.supabase
+        .from("barberias")
+        .select("id, activa")
+        .eq("id", barberiaId)
+        .eq("propietario_id", usuarioId)
+        .maybeSingle();
+
+      if (barberiaError || !barberia || barberia.activa !== true) {
+        return Response.json(
+          { error: "La barbería no existe, no te pertenece o está inactiva." },
+          { status: 403 },
+        );
+      }
+
+      // 4. Verificar que el registro del barbero está disponible.
+      const { data: barbero, error: barberoError } = await ctx.supabase
+        .from("barberos")
+        .select("id, nombre, apellido, activo, usuario_id")
+        .eq("id", barberoId)
+        .eq("barberia_id", barberiaId)
+        .maybeSingle();
+
+      if (barberoError || !barbero) {
+        return Response.json(
+          { error: "No se encontró el barbero en esta barbería." },
+          { status: 404 },
+        );
+      }
+
+      if (barbero.activo !== true) {
+        return Response.json(
+          { error: "No puedes invitar a un barbero inactivo." },
+          { status: 400 },
+        );
+      }
+
+      if (barbero.usuario_id) {
+        return Response.json(
+          { error: "Este barbero ya tiene una cuenta vinculada." },
+          { status: 409 },
+        );
+      }
+
+      // 5. Crear la cuenta y generar el enlace sin enviar correo.
+      const { data: invitacion, error: invitacionError } =
+        await ctx.supabaseAdmin.auth.admin.generateLink({
+          type: "invite",
+          email,
+          options: {
+            redirectTo,
+            data: {
+              nombre: barbero.nombre,
+              apellido: barbero.apellido,
+              telefono,
+            },
+          },
+        });
+
+      if (invitacionError || !invitacion?.user || !invitacion.properties) {
+        return Response.json(
+          {
+            error: invitacionError?.message ??
+              "No se pudo generar la invitación.",
+          },
+          { status: 400 },
+        );
+      }
+
+      nuevoUsuarioId = invitacion.user.id;
+
+      // 6. Cambiar el rol creado por el trigger a barbero.
+      const { data: perfilActualizado, error: actualizarPerfilError } =
+        await ctx.supabaseAdmin
+          .from("profiles")
+          .update({ rol: "barbero" })
+          .eq("id", nuevoUsuarioId)
+          .select("id")
+          .maybeSingle();
+
+      if (actualizarPerfilError || !perfilActualizado) {
+        throw new Error("No se pudo asignar el rol de barbero.");
+      }
+
+      // 7. Vincular la cuenta al registro existente.
+      // La condición usuario_id IS NULL evita una segunda asociación.
+      const { data: barberoActualizado, error: vincularError } =
+        await ctx.supabaseAdmin
+          .from("barberos")
+          .update({ usuario_id: nuevoUsuarioId })
+          .eq("id", barberoId)
+          .eq("barberia_id", barberiaId)
+          .is("usuario_id", null)
+          .select("id")
+          .maybeSingle();
+
+      if (vincularError || !barberoActualizado) {
+        throw new Error(
+          "No se pudo vincular la cuenta al registro del barbero.",
+        );
+      }
+
+      return Response.json({
+        ok: true,
+        mensaje: "Invitación creada correctamente.",
+        email,
+        actionLink: invitacion.properties.action_link,
+      });
+    } catch (error) {
+      // Si falla la operación después de crear la cuenta,
+      // se elimina para evitar dejar una cuenta sin asociación.
+      if (nuevoUsuarioId) {
+        const { error: eliminarError } =
+          await ctx.supabaseAdmin.auth.admin.deleteUser(nuevoUsuarioId);
+
+        if (eliminarError) {
+          console.error(
+            "No se pudo limpiar la cuenta creada:",
+            eliminarError.message,
+          );
+        }
+      }
+
+      console.error("Error al invitar barbero:", error);
+
+      return Response.json(
+        {
+          error: error instanceof Error
+            ? error.message
+            : "Ocurrió un error al procesar la invitación.",
+        },
+        { status: 500 },
+      );
+    }
+  }),
+};

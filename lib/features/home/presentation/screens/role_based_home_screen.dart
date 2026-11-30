@@ -5,6 +5,7 @@ import 'package:computacion_movil_proyecto/features/admin/presentation/screens/p
 import '../../../auth/data/repositories/auth_repository_impl.dart';
 import '../../../auth/domain/entities/user.dart';
 import '../../../barberias/presentation/screens/panel_propietario_screen.dart';
+import '../../../citas/presentation/screens/citas_barbero_screen.dart';
 import 'home_screen.dart';
 
 class RoleBasedHomeScreen extends StatefulWidget {
@@ -63,11 +64,7 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
             return _panelPropietario();
 
           case 'barbero':
-            return _panelPendiente(
-              titulo: 'Panel del barbero',
-              mensaje: 'AquÃ­ podrÃ¡s consultar tus citas asignadas.',
-              icono: Icons.content_cut,
-            );
+            return CitasBarberoScreen(onSignOut: widget.onSignOut);
 
           case 'admin':
             return _panelAdministrador();
@@ -164,40 +161,6 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
 
   Widget _panelAdministrador() {
     return PanelAdministradorScreen(onSignOut: widget.onSignOut);
-  }
-
-  Widget _panelPendiente({
-    required String titulo,
-    required String mensaje,
-    required IconData icono,
-  }) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(titulo),
-        actions: [
-          IconButton(
-            tooltip: 'Cerrar sesiÃ³n',
-            onPressed: () => widget.onSignOut(),
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icono, size: 60),
-              const SizedBox(height: 16),
-              Text(titulo, style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 8),
-              Text(mensaje, textAlign: TextAlign.center),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _mensajeError() {
