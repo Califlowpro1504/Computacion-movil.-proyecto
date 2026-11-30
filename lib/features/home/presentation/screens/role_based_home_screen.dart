@@ -5,6 +5,7 @@ import 'package:computacion_movil_proyecto/features/admin/presentation/screens/p
 import '../../../auth/data/repositories/auth_repository_impl.dart';
 import '../../../auth/domain/entities/user.dart';
 import '../../../barberias/presentation/screens/panel_propietario_screen.dart';
+import '../../../barberias/presentation/screens/dashboard_comercio_screen.dart';
 import '../../../citas/presentation/screens/citas_barbero_screen.dart';
 import 'home_screen.dart';
 
@@ -148,6 +149,18 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
       appBar: AppBar(
         title: const Text('Panel del propietario'),
         actions: [
+          TextButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const DashboardComercioScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.dashboard_outlined),
+            label: const Text('Dashboard'),
+          ),
           IconButton(
             tooltip: 'Cerrar sesiÃ³n',
             onPressed: () => widget.onSignOut(),
