@@ -60,6 +60,7 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
 
         switch (rol) {
           case 'cliente':
+          case 'comercio':
             return HomeScreen(
               email: widget.email,
               onSignOut: widget.onSignOut,
@@ -85,10 +86,10 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
   Widget _panelAccesos() {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('CUT & GO - AdministraciÃ³n'),
+        title: const Text('CUT & GO - Administración'),
         actions: [
           IconButton(
-            tooltip: 'Cerrar sesiÃ³n',
+            tooltip: 'Cerrar sesión',
             onPressed: () => widget.onSignOut(),
             icon: const Icon(Icons.logout),
           ),
@@ -103,7 +104,7 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
             const Icon(Icons.admin_panel_settings, size: 70),
             const SizedBox(height: 12),
             Text(
-              'Panel de administraciÃ³n',
+              'Panel de administración',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
@@ -118,7 +119,7 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
                 leading: const Icon(Icons.store, size: 35),
                 title: const Text('Panel de propietario'),
                 subtitle: const Text(
-                  'Gestionar barberÃ­as, servicios y barberos.',
+                  'Gestionar barberías, servicios y barberos.',
                 ),
                 trailing: const Icon(Icons.arrow_forward_ios),
                 onTap: () {
@@ -133,7 +134,7 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
               child: ListTile(
                 leading: const Icon(Icons.admin_panel_settings, size: 35),
                 title: const Text('Panel de administrador'),
-                subtitle: const Text('AdministraciÃ³n general de CUT & GO.'),
+                subtitle: const Text('Administración general de CUT & GO.'),
                 trailing: const Icon(Icons.arrow_forward_ios),
                 onTap: () {
                   Navigator.push(
@@ -167,7 +168,7 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
             label: const Text('Dashboard'),
           ),
           IconButton(
-            tooltip: 'Cerrar sesiÃ³n',
+            tooltip: 'Cerrar sesión',
             onPressed: () => widget.onSignOut(),
             icon: const Icon(Icons.logout),
           ),
@@ -198,7 +199,7 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => widget.onSignOut(),
-                child: const Text('Cerrar sesiÃ³n'),
+                child: const Text('Cerrar sesión'),
               ),
             ],
           ),

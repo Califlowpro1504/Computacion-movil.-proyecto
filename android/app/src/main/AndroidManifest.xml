@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="computacion_movil_proyecto"
+        android:label="CUT &amp; GO"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
