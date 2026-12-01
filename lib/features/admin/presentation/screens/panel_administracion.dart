@@ -8,6 +8,8 @@ import 'barberias_admin_screen.dart';
 import 'categorias_admin_screen.dart';
 import 'reportes_admin_screen.dart';
 import 'solicitudes_comercios_screen.dart';
+import '../../../commerce_management/presentation/commerce_requests_screen.dart';
+import '../../../marketplace/data/marketplace_service.dart';
 
 class PanelAdministradorScreen extends StatefulWidget {
   const PanelAdministradorScreen({super.key, required this.onSignOut});
@@ -157,6 +159,11 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
 
                     if (index == 8) {
                       _abrirSolicitudes();
+                      return;
+                    }
+
+                    if (index == 9) {
+                      _abrirSolicitudesMarketplace();
                       return;
                     }
 
@@ -367,6 +374,12 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
           Icons.fact_check_outlined,
           8,
         ),
+        _quickAccess(
+          'Solicitudes del marketplace',
+          'Revisar comercios registrados por clientes.',
+          Icons.storefront_outlined,
+          9,
+        ),
       ],
     );
   }
@@ -432,6 +445,18 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
     );
   }
 
+  Future<void> _abrirSolicitudesMarketplace() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CommerceRequestsScreen.review(
+          service: MarketplaceService(),
+          onSignOut: widget.onSignOut,
+        ),
+      ),
+    );
+  }
+
   Future<void> _abrirSolicitudes() async {
     await Navigator.push(
       context,
@@ -490,6 +515,11 @@ class _PanelAdministradorScreenState extends State<PanelAdministradorScreen> {
 
           if (index == 8) {
             _abrirSolicitudes();
+            return;
+          }
+
+          if (index == 9) {
+            _abrirSolicitudesMarketplace();
             return;
           }
 

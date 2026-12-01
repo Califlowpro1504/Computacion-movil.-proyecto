@@ -5,6 +5,9 @@ import '../../../barberias/presentation/screens/barberias_screen.dart';
 import '../../../citas/presentation/screens/reservar_cita_screen.dart';
 import '../../../citas/presentation/screens/mis_citas_screen.dart';
 import '../../../cart/screens/cart_screen.dart';
+import '../../../commerce_management/presentation/commerce_requests_screen.dart';
+import '../../../marketplace/data/marketplace_service.dart';
+import '../../../marketplace/presentation/marketplace_catalog.dart';
 import '../../../orders/screens/orders_screen.dart';
 import '../../../notifications/screens/notifications_screen.dart';
 import '../../../products/screens/products_screen.dart';
@@ -15,8 +18,10 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.email,
     required this.onSignOut,
+    this.marketplace,
   });
 
+  final MarketplaceService? marketplace;
   final String? email;
   final Future<void> Function() onSignOut;
 
@@ -168,6 +173,10 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: () => _openPage(const MisCitasScreen()),
         ),
         const SizedBox(height: 20),
+        if (widget.marketplace case final service?) ...[
+          MarketplaceCatalog(service: service),
+          const SizedBox(height: 20),
+        ],
         Text(
           'Tienda y pedidos',
           style: Theme.of(context).textTheme.titleLarge,
@@ -228,6 +237,13 @@ class _HomeScreenState extends State<HomeScreen> {
           title: 'Mi perfil',
           subtitle: 'Consulta y actualiza tus datos personales',
           onTap: () => _openPage(const ProfileScreen()),
+        ),
+        if (widget.marketplace case final service?)
+        _ActionTile(
+          icon: Icons.storefront_outlined,
+          title: 'Mis comercios',
+          subtitle: 'Solicita y consulta tus comercios',
+          onTap: () => _openPage(CommerceRequestsScreen(service: service)),
         ),
 
         const SizedBox(height: 16),

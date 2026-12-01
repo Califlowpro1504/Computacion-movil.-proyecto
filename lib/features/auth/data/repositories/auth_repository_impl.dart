@@ -2,36 +2,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../services/auth_email_redirect.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final SupabaseClient _client = Supabase.instance.client;
-
-  AppUser _crearAppUser(Map<String, dynamic> data, String correo) {
-    return AppUser(
-      id: data['id'] as String,
-      nombre: data['nombre'] as String,
-      apellido: data['apellido'] as String,
-      correo: correo,
-      telefono: data['telefono'] as String,
-      rol: data['rol'] as String,
-      terminosAceptados: data['terminos_aceptados'] as bool,
-      fechaRegistro:
-          DateTime.tryParse(data['fecha_registro']?.toString() ?? '') ??
-          DateTime.now(),
-      activo: data['activo'] as bool? ?? true,
-      esAdmin: data['es_admin'] as bool? ?? false,
-    );
-  }
-
-  Future<AppUser> _obtenerPerfil(String userId, String correo) async {
-    final data = await _client
-        .from('profiles')
-        .select()
-        .eq('id', userId)
-        .single();
-
-    return _crearAppUser(data, correo);
-  }
 
   @override
   Future<AppUser> register({
@@ -41,41 +15,28 @@ class AuthRepositoryImpl implements AuthRepository {
     required String telefono,
     required String password,
   }) async {
-    try {
-      final response = await _client.auth.signUp(
-        email: correo.trim(),
-        password: password,
-        data: {
-          'nombre': nombre.trim(),
-          'apellido': apellido.trim(),
-          'telefono': telefono.trim(),
-        },
-      );
+    final response = await _client.auth.signUp(
+      email: correo,
+      password: password,
+      emailRedirectTo: authEmailRedirect,
+      data: {'nombre': nombre, 'apellido': apellido, 'telefono': telefono},
+    );
 
-      final user = response.user;
-
-      if (user == null) {
-        throw Exception('No se pudo crear la cuenta.');
-      }
-
-      return AppUser(
-        id: user.id,
-        nombre: nombre.trim(),
-        apellido: apellido.trim(),
-        correo: correo.trim(),
-        telefono: telefono.trim(),
-        rol: 'cliente',
-        terminosAceptados: true,
-        fechaRegistro: DateTime.now(),
-      );
-    } on AuthException catch (e) {
-      if (e.message.toLowerCase().contains('already registered') ||
-          e.message.toLowerCase().contains('already exists')) {
-        throw Exception('Este correo ya se encuentra registrado.');
-      }
-
-      throw Exception(e.message);
+    final userId = response.user?.id;
+    if (userId == null) {
+      throw Exception('No se pudo crear la cuenta.');
     }
+
+    return AppUser(
+      id: userId,
+      nombre: nombre,
+      apellido: apellido,
+      correo: correo,
+      telefono: telefono,
+      rol: 'cliente',
+      terminosAceptados: true,
+      fechaRegistro: DateTime.now(),
+    );
   }
 
   @override
@@ -85,31 +46,36 @@ class AuthRepositoryImpl implements AuthRepository {
   }) async {
     try {
       final response = await _client.auth.signInWithPassword(
-        email: correo.trim(),
+        email: correo,
         password: password,
       );
 
       final user = response.user;
-
       if (user == null) {
         throw Exception('No se pudo iniciar sesión.');
       }
 
-      final perfil = await _obtenerPerfil(user.id, user.email ?? correo.trim());
+      final data = await _client
+          .from('profiles')
+          .select()
+          .eq('id', user.id)
+          .single();
 
-      if (!perfil.activo) {
-        await _client.auth.signOut(scope: SignOutScope.local);
-        throw Exception('Esta cuenta se encuentra desactivada.');
-      }
-
-      return perfil;
-    } on AuthException {
-      throw Exception('Correo o contraseña incorrectos.');
-    } on PostgrestException {
-      await _client.auth.signOut(scope: SignOutScope.local);
-      throw Exception(
-        'No se pudo consultar tu perfil. Contacta con el administrador.',
+      return AppUser(
+        id: user.id,
+        nombre: data['nombre'],
+        apellido: data['apellido'],
+        correo: correo,
+        telefono: data['telefono'],
+        rol: data['rol'],
+        terminosAceptados: data['terminos_aceptados'],
+        fechaRegistro: DateTime.parse(
+          data['fecha_registro'] as String? ?? user.createdAt,
+        ),
+        activo: data['activo'],
       );
+    } on AuthException catch (_) {
+      throw Exception('Correo o contraseña incorrectos.');
     }
   }
 
@@ -121,20 +87,35 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<AppUser?> get usuarioActual async {
     final user = _client.auth.currentUser;
-
-    if (user == null) {
-      return null;
-    }
+    if (user == null) return null;
 
     try {
-      final perfil = await _obtenerPerfil(user.id, user.email ?? '');
+      final data = await _client
+          .from('profiles')
+          .select()
+          .eq('id', user.id)
+          .single();
 
-      if (!perfil.activo) {
+      if (data['activo'] != true) {
         await _client.auth.signOut(scope: SignOutScope.local);
         return null;
       }
 
-      return perfil;
+      return AppUser(
+        id: user.id,
+        nombre: (data['nombre'] ?? '').toString(),
+        apellido: (data['apellido'] ?? '').toString(),
+        correo: user.email ?? '',
+        telefono: (data['telefono'] ?? '').toString(),
+        rol: (data['rol'] ?? 'cliente').toString(),
+        terminosAceptados: data['terminos_aceptados'] == true,
+        fechaRegistro:
+            DateTime.tryParse(data['fecha_registro']?.toString() ?? '') ??
+            DateTime.tryParse(user.createdAt) ??
+            DateTime.now(),
+        activo: true,
+        esAdmin: data['es_admin'] == true,
+      );
     } on PostgrestException {
       await _client.auth.signOut(scope: SignOutScope.local);
       return null;

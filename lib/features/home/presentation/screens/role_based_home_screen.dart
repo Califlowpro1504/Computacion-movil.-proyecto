@@ -7,6 +7,7 @@ import '../../../auth/domain/entities/user.dart';
 import '../../../barberias/presentation/screens/panel_propietario_screen.dart';
 import '../../../barberias/presentation/screens/dashboard_comercio_screen.dart';
 import '../../../citas/presentation/screens/citas_barbero_screen.dart';
+import '../../../marketplace/data/marketplace_service.dart';
 import 'home_screen.dart';
 
 class RoleBasedHomeScreen extends StatefulWidget {
@@ -59,7 +60,11 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
 
         switch (rol) {
           case 'cliente':
-            return HomeScreen(email: widget.email, onSignOut: widget.onSignOut);
+            return HomeScreen(
+              email: widget.email,
+              onSignOut: widget.onSignOut,
+              marketplace: MarketplaceService(),
+            );
 
           case 'propietario':
             return _panelPropietario();

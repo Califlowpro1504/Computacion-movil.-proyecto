@@ -11,6 +11,7 @@ class ProfileAccessGate extends StatefulWidget {
     required this.loadProfile,
     required this.onSignOut,
     required this.authorizedBuilder,
+    this.adminBuilder,
   });
 
   final String? userId;
@@ -18,6 +19,10 @@ class ProfileAccessGate extends StatefulWidget {
   final Future<Map<String, dynamic>?> Function() loadProfile;
   final Future<void> Function() onSignOut;
   final WidgetBuilder authorizedBuilder;
+
+  /// Opcional: pantalla propia para administradores. Si no se indica,
+  /// el administrador entra por [authorizedBuilder] como los demás roles.
+  final WidgetBuilder? adminBuilder;
 
   @override
   State<ProfileAccessGate> createState() => _ProfileAccessGateState();
@@ -28,16 +33,17 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
   bool _closing = false;
   String? _actionError;
 
-  /// Rol de la base de datos que corresponde a cada opción de acceso.
-  static const Map<AccessRole, String> _rolPorAcceso = {
-    AccessRole.cliente: 'cliente',
-    AccessRole.propietario: 'propietario',
-    AccessRole.barbero: 'barbero',
-    AccessRole.administrador: 'admin',
+  /// Roles de la base de datos que puede usar cada opción de acceso.
+  /// `comercio` entra por la opción Cliente.
+  static final Map<String, Set<String>> _rolesPorAcceso = {
+    'cliente': {'cliente', 'comercio'},
+    'propietario': {'propietario'},
+    'barbero': {'barbero'},
   };
 
   static const Set<String> _rolesConAcceso = {
     'cliente',
+    'comercio',
     'propietario',
     'barbero',
     'admin',
@@ -77,6 +83,9 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
     }
   }
 
+  bool _isAdmin(Map<String, dynamic>? profile) =>
+      profile?['rol'] == 'admin' || profile?['es_admin'] == true;
+
   String _nombreRol(String rol, bool esAdmin) {
     switch (rol) {
       case 'admin':
@@ -102,7 +111,7 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
     }
 
     final rol = profile['rol']?.toString() ?? '';
-    final esAdmin = rol == 'admin' || profile['es_admin'] == true;
+    final esAdmin = _isAdmin(profile);
 
     if (!_rolesConAcceso.contains(rol)) {
       return 'Este rol todavía no tiene un acceso configurado.';
@@ -113,11 +122,11 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
     if (seleccionado != null) {
       final coincide = seleccionado == AccessRole.administrador
           ? esAdmin
-          : _rolPorAcceso[seleccionado] == rol;
+          : (_rolesPorAcceso[seleccionado.name]?.contains(rol) ?? false);
 
       if (!coincide) {
         return 'Tu cuenta es ${_nombreRol(rol, esAdmin)}. '
-            'Regresa al acceso y selecciona esa opción.';
+            'Regresa al acceso y selecciona ${_nombreRol(rol, esAdmin)}.';
       }
     }
 
@@ -177,6 +186,14 @@ class _ProfileAccessGateState extends State<ProfileAccessGate> {
 
         if (error != null) {
           return _blocked(error);
+        }
+
+        final adminBuilder = widget.adminBuilder;
+        if (adminBuilder != null &&
+            _isAdmin(snapshot.data) &&
+            (widget.selectedRole == null ||
+                widget.selectedRole == AccessRole.administrador)) {
+          return adminBuilder(context);
         }
 
         return widget.authorizedBuilder(context);
