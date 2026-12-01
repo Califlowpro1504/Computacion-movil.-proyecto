@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/auth_panel.dart';
 import '../validators/auth_validators.dart';
@@ -41,6 +42,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _registrar() async {
+    if (_cargando) return;
     setState(() => _errorTerminos = AuthValidators.validarTerminos(_terminosAceptados));
 
     final formValido = _formKey.currentState!.validate();
@@ -59,17 +61,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tu cuenta ha sido creada correctamente.')),
+        const SnackBar(
+          content: Text('Si debes confirmar tu registro, recibirás un enlace por correo.'),
+        ),
       );
       Navigator.of(context).pop(); // vuelve al login
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
-      );
+    } on AuthException catch (error) {
+      final message = switch (error.code) {
+        'weak_password' => 'Supabase rechazó la contraseña. Usa una frase más larga y única.',
+        'over_email_send_rate_limit' || 'over_request_rate_limit' =>
+          'Se alcanzó el límite de intentos. Espera unos minutos antes de reintentar.',
+        'email_address_not_authorized' || 'email_address_not_allowed' =>
+          'El servicio de correo del proyecto no admite este destinatario. Consulta al administrador.',
+        'signup_disabled' || 'email_provider_disabled' =>
+          'El registro por correo está deshabilitado en este proyecto.',
+        'unexpected_failure' =>
+          'El servidor no pudo completar el registro. Solicita al administrador que revise los registros de Auth.',
+        _ => error is AuthRetryableFetchException
+            ? 'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.'
+            : 'Si ya solicitaste el registro, revisa tu correo o intenta iniciar sesión.',
+      };
+      _mostrarError(message);
+    } catch (_) {
+      _mostrarError('No pudimos completar el registro. Inténtalo de nuevo.');
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
+  }
+
+  void _mostrarError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   @override
