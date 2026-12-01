@@ -2,7 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProfileService {
   ProfileService({SupabaseClient? client})
-      : _client = client ?? Supabase.instance.client;
+    : _client = client ?? Supabase.instance.client;
 
   final SupabaseClient _client;
 
@@ -23,10 +23,7 @@ class ProfileService {
       return null;
     }
 
-    return {
-      ...profile,
-      'correo': user.email ?? '',
-    };
+    return {...profile, 'correo': user.email ?? ''};
   }
 
   Future<void> actualizarMisDatos({
